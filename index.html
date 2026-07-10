@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>質因數分解標準分解式 - 互動學習航站</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+        body { 
+            font-family: 'Noto Sans TC', sans-serif; 
+            background: radial-gradient(circle at 10% 20%, rgb(239, 246, 255) 0%, rgb(243, 244, 246) 90.1%);
+            min-height: 100vh;
+        }
+        /* 閃卡翻轉動畫 */
+        .flashcard-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .flashcard-flipped {
+            transform: rotateY(180deg);
+        }
+        .flashcard-front, .flashcard-back {
+            backface-visibility: hidden;
+        }
+        .flashcard-back {
+            transform: rotateY(180deg);
+        }
+        /* 粒子煙火特效 */
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            animation: explode 0.8s ease-out forwards;
+        }
+        @keyframes explode {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 transition-all duration-300">
+
+    <div class="max-w-6xl mx-auto px-4 py-6 md:py-12">
+        <!-- 頂部導航與標題 -->
+        <header class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-10 pb-6 border-b border-slate-200">
+            <div>
+                <h1 class="text-3xl md:text-4xl font-black text-indigo-900 tracking-tight flex items-center gap-2">
+                    🚀 質因數分解標準分解式
+                </h1>
+                <p class="text-slate-500 mt-1">十二年國教 108 課綱 · 國中七年級 N-7-2 互動學習平台</p>
+            </div>
+            <!-- 主選單 / 模組切換 -->
+            <nav class="flex flex-wrap gap-2">
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-btn px-4 py-2 rounded-lg font-bold text-sm transition-all bg-indigo-600 text-white shadow-md">
+                    🌌 航站主頁
+                </button>
+                <button onclick="switchTab('concepts')" id="tab-concepts" class="nav-btn px-4 py-2 rounded-lg font-bold text-sm transition-all text-slate-600 hover:bg-slate-100">
+                    💡 概念探索
+                </button>
+                <button onclick="switchTab('practice-1')" id="tab-practice-1" class="nav-btn px-4 py-2 rounded-lg font-bold text-sm transition-all text-slate-600 hover:bg-slate-100">
+                    🌲 步步分解
+                </button>
+                <button onclick="switchTab('practice-2')" id="tab-practice-2" class="nav-btn px-4 py-2 rounded-lg font-bold text-sm transition-all text-slate-600 hover:bg-slate-100">
+                    🧩 配對挑戰
+                </button>
+                <button onclick="switchTab('challenge')" id="tab-challenge" class="nav-btn px-4 py-2 rounded-lg font-bold text-sm transition-all text-slate-600 hover:bg-slate-100">
+                    🏆 實戰挑戰
+                </button>
+            </nav>
+        </header>
+
+        <!-- 頁面容器 -->
+        <main class="relative">
+            
+            <!-- 1. 航站首頁 Dashboard -->
+            <div id="view-dashboard" class="tab-view space-y-8">
+                <!-- 歡迎看板 -->
+                <div class="bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white p-8 rounded-3xl shadow-xl flex flex-col md:flex-row justify-between items-center gap-6 relative overflow-hidden">
+                    <div class="z-10">
+                        <span class="bg-indigo-500/30 text-indigo-300 font-bold text-xs px-3 py-1.5 rounded-full uppercase tracking-wider">進度總覽</span>
+                        <h2 class="text-3xl font-black mt-3">歡迎登陸，數學冒險家！</h2>
+                        <p class="text-slate-300 mt-2 max-w-lg">
+                            在這裡，你將透過豐富的互動關卡，徹底掌握「標準分解式」的奧秘，為之後的最大公因數與最小公倍數打下最強基礎！
+                        </p>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/20 text-center min-w-[200px] z-10">
+                        <div class="text-xs text-indigo-200">完成進度</div>
+                        <div id="total-progress-text" class="text-4xl font-black my-2">0%</div>
+                        <div class="w-full bg-slate-700 rounded-full h-2">
+                            <div id="total-progress-bar" class="bg-gradient-to-r from-emerald-400 to-teal-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 智慧質因數生成計算器 -->
+                <div class="bg-white rounded-2xl shadow-md p-6 border border-slate-100">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="bg-indigo-100 p-2 rounded-lg text-indigo-600 font-bold">🪄</div>
+                        <div>
+                            <h3 class="font-bold text-lg text-slate-800">神奇標準分解式產生器</h3>
+                            <p class="text-xs text-slate-500">輸入任意 2 到 1000 之間的數字，查看它的標準分解式！</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-4">
+                        <input id="magic-input" type="number" min="2" max="1000" class="flex-1 max-w-xs border-2 border-slate-200 rounded-xl px-4 py-3 text-lg font-bold focus:border-indigo-500 outline-none" placeholder="輸入數字，例：120">
+                        <button onclick="generateMagicFactor()" class="bg-indigo-600 text-white font-bold px-6 py-3 rounded-xl hover:bg-indigo-700 transition">立即分解</button>
+                    </div>
+                    <div id="magic-result" class="hidden mt-6 p-6 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-center animate-fadeIn">
+                        <!-- 結果即時注入 -->
+                    </div>
+                </div>
+
+                <!-- 四大核心模組入口 -->
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- 卡片 1 -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition flex flex-col justify-between">
+                        <div>
+                            <span class="text-emerald-600 font-black text-sm">MODULE 01</span>
+                            <h3 class="font-bold text-xl text-slate-800 mt-1">💡 概念探索</h3>
+                            <p class="text-slate-500 text-sm mt-2">從基礎開始，輕鬆搞懂什麼是質因數與標準分解式的神奇排列規則！</p>
+                        </div>
+                        <button onclick="switchTab('concepts')" class="mt-6 text-indigo-600 font-bold text-sm flex items-center gap-1 hover:gap-2 transition">
+                            出發學習 →
+                        </button>
+                    </div>
+                    <!-- 卡片 2 -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition flex flex-col justify-between">
+                        <div>
+                            <span class="text-amber-600 font-black text-sm">MODULE 02</span>
+                            <h3 class="font-bold text-xl text-slate-800 mt-1">🌲 步步分解挑戰</h3>
+                            <p class="text-slate-500 text-sm mt-2">實際動手除除看！引導式帶你將 48, 60, 90 一步一步分解到最極限！</p>
+                        </div>
+                        <button onclick="switchTab('practice-1')" class="mt-6 text-indigo-600 font-bold text-sm flex items-center gap-1 hover:gap-2 transition">
+                            開始分解 →
+                        </button>
+                    </div>
+                    <!-- 卡片 3 -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition flex flex-col justify-between">
+                        <div>
+                            <span class="text-indigo-600 font-black text-sm">MODULE 03</span>
+                            <h3 class="font-bold text-xl text-slate-800 mt-1">🧩 隨機配對挑戰</h3>
+                            <p class="text-slate-500 text-sm mt-2">考驗眼明手快！連線配對正確的標準分解式，每次重新整理都會有新題目！</p>
+                        </div>
+                        <button onclick="switchTab('practice-2')" class="mt-6 text-indigo-600 font-bold text-sm flex items-center gap-1 hover:gap-2 transition">
+                            進入配對 →
+                        </button>
+                    </div>
+                    <!-- 卡片 4 -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition flex flex-col justify-between">
+                        <div>
+                            <span class="text-purple-600 font-black text-sm">MODULE 04</span>
+                            <h3 class="font-bold text-xl text-slate-800 mt-1">🏆 實戰與挑戰</h3>
+                            <p class="text-slate-500 text-sm mt-2">終極測試！挑戰大數 252 的分解指數。看看你是否能一擊必殺拿下滿分！</p>
+                        </div>
+                        <button onclick="switchTab('challenge')" class="mt-6 text-indigo-600 font-bold text-sm flex items-center gap-1 hover:gap-2 transition">
+                            直面挑戰 →
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 概念探索 Concepts -->
+            <div id="view-concepts" class="tab-view hidden space-y-8 animate-fadeIn">
+                <!-- 學習目標卡片 -->
+                <section class="bg-white rounded-2xl shadow-sm p-6 border-l-4 border-blue-500">
+                    <h2 class="text-xl font-bold text-blue-700 mb-3 flex items-center gap-2">
+                        🎯 學習核心任務
+                    </h2>
+                    <p class="text-slate-600 text-sm">
+                        此章節目標：學會辨識質因數，能完整執行質因數分解，並用底數从小到大排、配合指數寫出完美的標準分解式。
+                    </p>
+                </section>
+
+                <!-- 三大核心色塊卡片 -->
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="bg-emerald-50 border border-emerald-100 p-6 rounded-2xl shadow-sm">
+                        <div class="text-3xl mb-3">1️⃣</div>
+                        <h3 class="font-black text-emerald-800 text-lg mb-2">何謂「質因數」？</h3>
+                        <p class="text-sm text-emerald-700 leading-relaxed">
+                            一個正整數的所有因數中，<b>其本身同時為「質數」</b>的因數，就稱為質因數。
+                        </p>
+                        <div class="mt-4 bg-white/60 p-3 rounded-lg text-xs text-emerald-900 font-mono">
+                            例如 12 的因數：1, 2, 3, 4, 6, 12<br>
+                            其中是質數的有 <b>2, 3</b><br>
+                            所以 2, 3 便是 12 的質因數。
+                        </div>
+                    </div>
+                    <div class="bg-slate-100 border border-slate-200 p-6 rounded-2xl shadow-sm">
+                        <div class="text-3xl mb-3">2️⃣</div>
+                        <h3 class="font-black text-slate-800 text-lg mb-2">質因數分解</h3>
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            把一個合數，寫成<b>多個質數相乘</b>的算式，這個過程就叫質因數分解。
+                        </p>
+                        <div class="mt-4 bg-white/60 p-3 rounded-lg text-xs text-slate-900 font-mono">
+                            12 的分解過程：<br>
+                            12 = 2 × 6<br>
+                            6 = 2 × 3<br>
+                            最後全部都是質數：<b>12 = 2 × 2 × 3</b>
+                        </div>
+                    </div>
+                    <div class="bg-blue-50 border border-blue-100 p-6 rounded-2xl shadow-sm">
+                        <div class="text-3xl mb-3">3️⃣</div>
+                        <h3 class="font-black text-blue-800 text-lg mb-2">標準分解式</h3>
+                        <p class="text-sm text-blue-700 leading-relaxed">
+                            當分解式中出現重複的質因數，我們會利用<b>「指數」</b>來化簡，並且<b>底數從小排到大</b>。
+                        </p>
+                        <div class="mt-4 bg-white/60 p-3 rounded-lg text-xs text-blue-900 font-mono">
+                            化簡後的寫法：<br>
+                            12 = 2² × 3<br>
+                            這就是 12 的 <b>標準分解式</b>！
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 翻轉迷思閃卡區 -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                    <h3 class="font-bold text-lg text-slate-800 mb-6 flex items-center gap-2">
+                        🕵️ 數學迷思大破解（點擊卡片翻轉）
+                    </h3>
+                    <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
+                        <!-- 閃卡 1 -->
+                        <div onclick="toggleFlashcard(this)" class="group cursor-pointer h-40 w-full relative perspective">
+                            <div class="flashcard-inner absolute w-full h-full rounded-xl border border-slate-200 bg-amber-50 flex items-center justify-center p-4 text-center">
+                                <div class="flashcard-front absolute">
+                                    <p class="text-red-500 font-bold mb-2">⚠️ 迷思 1</p>
+                                    <p class="font-black text-slate-700">「1」是質因數分解常用的數字嗎？</p>
+                                </div>
+                                <div class="flashcard-back absolute bg-emerald-50 text-emerald-800 rounded-xl p-4 flex items-center justify-center h-full w-full font-bold">
+                                    ❌ 不對！1 既不是質數也不是合數。在標準分解式中絕對不能寫入 1 喔！
+                                </div>
+                            </div>
+                        </div>
+                        <!-- 閃卡 2 -->
+                        <div onclick="toggleFlashcard(this)" class="group cursor-pointer h-40 w-full relative perspective">
+                            <div class="flashcard-inner absolute w-full h-full rounded-xl border border-slate-200 bg-amber-50 flex items-center justify-center p-4 text-center">
+                                <div class="flashcard-front absolute">
+                                    <p class="text-red-500 font-bold mb-2">⚠️ 迷思 2</p>
+                                    <p class="font-black text-slate-700">「91」尾數是一定是質數？</p>
+                                </div>
+                                <div class="flashcard-back absolute bg-emerald-50 text-emerald-800 rounded-xl p-4 flex items-center justify-center h-full w-full font-bold">
+                                    ❌ 超大陷阱！91 是合數，因為 91 = 7 × 13。做分解時一定要小心。
+                                </div>
+                            </div>
+                        </div>
+                        <!-- 閃卡 3 -->
+                        <div onclick="toggleFlashcard(this)" class="group cursor-pointer h-40 w-full relative perspective">
+                            <div class="flashcard-inner absolute w-full h-full rounded-xl border border-slate-200 bg-amber-50 flex items-center justify-center p-4 text-center">
+                                <div class="flashcard-front absolute">
+                                    <p class="text-red-500 font-bold mb-2">⚠️ 迷思 3</p>
+                                    <p class="font-black text-slate-700">指數是 1 還需要寫出來嗎？</p>
+                                </div>
+                                <div class="flashcard-back absolute bg-emerald-50 text-emerald-800 rounded-xl p-4 flex items-center justify-center h-full w-full font-bold">
+                                    ❌ 省略！例如 2² × 3 就代表 2² × 3¹。一般指數是 1 的時候會省略不寫。
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 步步分解 Practice 1 -->
+            <div id="view-practice-1" class="tab-view hidden space-y-6 animate-fadeIn">
+                <section class="bg-amber-50 rounded-2xl shadow-sm p-6 border border-amber-200">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-amber-800 flex items-center gap-2">
+                            🌲 互動練習 1：直覺式步步分解
+                        </h2>
+                        <span id="p1-progress-display" class="text-xs bg-amber-200 text-amber-800 px-3 py-1 rounded-full font-bold">進度：1/3</span>
+                    </div>
+
+                    <!-- 題庫內容與動態渲染 -->
+                    <div id="p1-interactive-box" class="bg-white p-8 rounded-xl border border-amber-200 mb-4 text-center shadow-inner relative overflow-hidden">
+                        <!-- JS 動態生成內容 -->
+                    </div>
+                    <div id="p1-feedback-message" class="hidden p-4 rounded-xl font-bold text-center text-sm transition-all"></div>
+                </section>
+            </div>
+
+            <!-- 4. 配對挑戰 Practice 2 -->
+            <div id="view-practice-2" class="tab-view hidden space-y-6 animate-fadeIn">
+                <section class="bg-white rounded-2xl shadow-md p-6 border border-slate-200">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                            🧩 互動練習 2：配對大挑戰
+                        </h2>
+                        <button onclick="shuffleMatching()" class="text-xs bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg flex items-center gap-1 hover:bg-slate-200 transition">
+                            🔄 重新隨機
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-4">題目每次重整都是隨機順序，答對時按鈕會變成綠色，答錯會變成紅色！</p>
+                    <div id="p2-matching-grid" class="grid gap-4 mb-6">
+                        <!-- 配對內容由 JS 生產 -->
+                    </div>
+                    <div class="bg-slate-950 text-slate-300 p-5 rounded-2xl text-sm grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                        <p><b class="text-indigo-400 mr-2">(A)</b> 2² × 3²</p>
+                        <p><b class="text-indigo-400 mr-2">(B)</b> 3² × 5</p>
+                        <p><b class="text-indigo-400 mr-2">(C)</b> 2 × 5²</p>
+                        <p><b class="text-indigo-400 mr-2">(D)</b> 2² × 3 × 7</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 5. 終極實戰 Challenge -->
+            <div id="view-challenge" class="tab-view hidden space-y-8 animate-fadeIn">
+                <section class="bg-gradient-to-br from-indigo-50 to-white rounded-3xl shadow-lg p-8 border-2 border-indigo-200 relative overflow-hidden">
+                    <h2 class="text-2xl font-bold text-indigo-900 mb-4 flex items-center gap-2">
+                        🏆 實戰挑戰：綜合填空與應用
+                    </h2>
+                    <div class="bg-white p-6 rounded-2xl border border-indigo-100 shadow-sm relative z-10">
+                        <p class="text-slate-800 mb-4 leading-relaxed">
+                            已知數字 <span class="font-black text-indigo-600 underline">252</span> 的標準分解式可以寫成：
+                            <span class="block text-3xl font-serif text-center my-6 py-4 bg-slate-50 rounded-xl border-2 border-dashed border-indigo-100 font-bold">
+                                2<sup>a</sup> × 3<sup>b</sup> × 7<sup>c</sup>
+                            </span>
+                            請利用短除法或樹狀圖動手拆解看看，並找出指數 <span class="font-bold text-indigo-700">a, b, c</span> 的正確數值！
+                        </p>
+                        
+                        <div class="flex flex-wrap items-center justify-center gap-6 mt-6">
+                            <div class="flex flex-col items-center">
+                                <span class="text-xs font-bold text-slate-400 mb-1 uppercase">指數 a</span>
+                                <input id="challenge-input-a" type="number" class="w-16 h-12 border-2 border-slate-200 rounded-lg text-center text-xl font-bold focus:border-indigo-500 outline-none transition-all" placeholder="?">
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <span class="text-xs font-bold text-slate-400 mb-1 uppercase">指數 b</span>
+                                <input id="challenge-input-b" type="number" class="w-16 h-12 border-2 border-slate-200 rounded-lg text-center text-xl font-bold focus:border-indigo-500 outline-none transition-all" placeholder="?">
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <span class="text-xs font-bold text-slate-400 mb-1 uppercase">指數 c</span>
+                                <input id="challenge-input-c" type="number" class="w-16 h-12 border-2 border-slate-200 rounded-lg text-center text-xl font-bold focus:border-indigo-500 outline-none transition-all" placeholder="?">
+                            </div>
+                            <button onclick="checkUltimateChallenge()" class="mt-5 md:mt-0 bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-8 py-3 rounded-lg shadow-md transition-all active:scale-95">提交大挑戰</button>
+                        </div>
+                        <div id="challenge-feedback-box" class="hidden mt-6 p-4 rounded-xl text-sm font-medium"></div>
+                    </div>
+                </section>
+
+                <!-- 常見迷思與討論 -->
+                <footer class="grid md:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <h3 class="font-bold text-slate-800 mb-3 border-b pb-2 flex items-center gap-2 text-red-500">
+                            ⚠️ 重點回顧
+                        </h3>
+                        <ul class="text-sm space-y-3 text-slate-600">
+                            <li class="flex items-start gap-2">❌ <b>12 = 2² × 3¹</b> <span class="text-slate-400">→</span> 常規下指數為 1 省略不標。</li>
+                            <li class="flex items-start gap-2">❌ <b>12 = 3 × 2²</b> <span class="text-slate-400">→</span> 依照約定底數一定要從小排到大。</li>
+                            <li class="flex items-start gap-2">❌ <b>出現 4、6 等合數</b> <span class="text-slate-400">→</span> 必須分解至最極限，底數只能有質數。</li>
+                        </ul>
+                    </div>
+                    <div class="bg-indigo-950 text-indigo-50 p-6 rounded-2xl shadow-sm">
+                        <h3 class="font-bold mb-3 border-b border-indigo-800 pb-2 flex items-center gap-2 text-indigo-300">
+                            🤔 進階反思
+                        </h3>
+                        <p class="text-sm italic leading-relaxed">
+                            「如果有兩個數，其標準分解式中某個質因數的指數變大，這對最大公因數可能會有什麼影響？」<br/><br/>
+                            「在標準分解式中，為什麼不把 1 寫在乘式中？」
+                        </p>
+                    </div>
+                </footer>
+            </div>
+
+        </main>
+
+        <div class="mt-12 text-center text-slate-400 text-xs pb-12 border-t border-slate-200/60 pt-6">
+            依據 108 課綱數學領域國中七年級 N-7-2 編製 · 互動學習講義系統
+        </div>
+    </div>
+
+    <!-- 音效與彩蛋特效容器 -->
+    <div id="effect-overlay" class="fixed inset-0 pointer-events-none z-50 overflow-hidden"></div>
+
+    <script>
+        // --- 狀態追蹤變數 ---
+        let completedModules = {
+            concepts: false,
+            practice1: false,
+            practice2: false,
+            challenge: false
+        };
+
+        // --- 頁面標籤切換 ---
+        function switchTab(tabId) {
+            // 隱藏所有頁面
+            document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
+            // 顯示指定頁面
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+            // 移除所有導航按鈕的選中樣式
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = "nav-btn px-4 py-2 rounded-lg font-bold text-sm transition-all text-slate-600 hover:bg-slate-100";
+            });
+            // 加上選中按鈕的樣式
+            document.getElementById(`tab-${tabId}`).className = "nav-btn px-4 py-2 rounded-lg font-bold text-sm transition-all bg-indigo-600 text-white shadow-md";
+
+            // 特殊初始化
+            if (tabId === 'practice-1') {
+                renderPractice1();
+            } else if (tabId === 'practice-2') {
+                shuffleMatching();
+            } else if (tabId === 'concepts') {
+                completedModules.concepts = true;
+                updateOverallProgress();
+            }
+        }
+
+        // --- 更新航站總進度 ---
+        function updateOverallProgress() {
+            let total = 0;
+            if (completedModules.concepts) total += 25;
+            if (completedModules.practice1) total += 25;
+            if (completedModules.practice2) total += 25;
+            if (completedModules.challenge) total += 25;
+
+            document.getElementById('total-progress-text').innerText = `${total}%`;
+            document.getElementById('total-progress-bar').style.width = `${total}%`;
+        }
+
+        // --- 翻轉閃卡機制 ---
+        function toggleFlashcard(cardElement) {
+            const inner = cardElement.querySelector('.flashcard-inner');
+            inner.classList.toggle('flashcard-flipped');
+        }
+
+        // --- 神奇標準分解式產生器 (即時生成) ---
+        function generateMagicFactor() {
+            const inputVal = parseInt(document.getElementById('magic-input').value);
+            const resultBox = document.getElementById('magic-result');
+
+            if (isNaN(inputVal) || inputVal < 2 || inputVal > 1000) {
+                resultBox.classList.remove('hidden');
+                resultBox.innerHTML = `<p class="text-red-500 font-bold">⚠️ 請輸入 2 ~ 1000 之間的有效正整數！</p>`;
+                return;
+            }
+
+            let n = inputVal;
+            let factors = {};
+            let d = 2;
+            while (n >= d * d) {
+                if (n % d === 0) {
+                    factors[d] = (factors[d] || 0) + 1;
+                    n /= d;
+                } else {
+                    d++;
+                }
+            }
+            if (n > 1) {
+                factors[n] = (factors[n] || 0) + 1;
+            }
+
+            // 格式化輸出
+            let factorTerms = [];
+            let sortedKeys = Object.keys(factors).map(Number).sort((a, b) => a - b);
+            sortedKeys.forEach(p => {
+                let exp = factors[p];
+                if (exp === 1) {
+                    factorTerms.push(`${p}`);
+                } else {
+                    // 使用 Unicode 上標字
+                    const superscriptMap = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+                    let expStr = String(exp).split('').map(char => superscriptMap[char] || char).join('');
+                    factorTerms.push(`${p}${expStr}`);
+                }
+            });
+
+            resultBox.classList.remove('hidden');
+            resultBox.innerHTML = `
+                <p class="text-sm text-slate-500">分解結果</p>
+                <div class="text-3xl font-black text-indigo-700 my-2">${inputVal} = ${factorTerms.join(' × ')}</div>
+                <p class="text-xs text-emerald-600 font-medium">✨ 底數為 ${sortedKeys.join(', ')} 均為質因數，格式完全符合底數從小到大排序規範！</p>
+            `;
+            triggerCelebration(resultBox);
+        }
+
+        // --- 練習 1：步步分解資料 ---
+        let q1Index = 0;
+        let practiceStep = 1;
+        const questions1 = [
+            { num: 48, steps: [2, 2, 2, 2, 3], results: [24, 12, 6, 3, 1], final: "2⁴ × 3" },
+            { num: 60, steps: [2, 2, 3, 5], results: [30, 15, 5, 1], final: "2² × 3 × 5" },
+            { num: 90, steps: [2, 3, 3, 5], results: [45, 15, 5, 1], final: "2 × 3² × 5" }
+        ];
+
+        function renderPractice1() {
+            const container = document.getElementById('p1-interactive-box');
+            const progress = document.getElementById('p1-progress-display');
+            const feedback = document.getElementById('p1-feedback-message');
+            const currentQ = questions1[q1Index];
+
+            progress.innerText = `進度：${q1Index + 1}/${questions1.length}`;
+
+            if (practiceStep <= currentQ.steps.length) {
+                const currentNum = practiceStep === 1 ? currentQ.num : currentQ.results[practiceStep - 2];
+                const isLast = practiceStep === currentQ.steps.length;
+
+                container.innerHTML = `
+                    <div class="space-y-6 animate-fadeIn">
+                        <div class="text-5xl font-black text-slate-200 tracking-widest">${currentNum}</div>
+                        <div class="text-amber-900 font-medium text-sm md:text-base">
+                            ${isLast ? '🎉 最後一步！這個質數除以「它自己」就會得到 1：' : '這個數可以用哪個「最小質因數」來除？'}
+                        </div>
+                        <div class="flex gap-2 justify-center mt-4">
+                            <input type="number" id="p1-input" class="w-24 h-12 border-2 border-amber-300 rounded-lg px-2 py-2 text-center text-xl font-bold focus:ring-4 focus:ring-amber-200 outline-none" placeholder="?">
+                            <button onclick="checkPractice1()" class="bg-amber-600 text-white px-5 py-2 rounded-lg font-bold hover:bg-amber-700 shadow-md">確認</button>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('p1-input').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') checkPractice1();
+                });
+            } else {
+                container.innerHTML = `
+                    <div class="space-y-4 animate-fadeIn">
+                        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-2 text-green-600 text-2xl font-bold">✓</div>
+                        <p class="text-2xl font-bold text-green-800">分解完全！</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 inline-block font-mono text-xl shadow-sm">
+                            ${currentQ.num} = <span class="text-blue-600 font-bold">${currentQ.final}</span>
+                        </div>
+                        <div class="mt-4">
+                            ${q1Index < questions1.length - 1 ? 
+                                `<button onclick="nextQ1()" class="bg-blue-600 text-white px-8 py-3 rounded-full font-bold hover:bg-blue-700 flex items-center gap-2 mx-auto shadow-lg transition-transform hover:scale-105">下一題 →</button>` : 
+                                `<div>
+                                    <p class="text-indigo-600 font-bold">🌟 恭喜你完成所有步步分解練習！</p>
+                                    <button onclick="switchTab('practice-2')" class="mt-3 bg-indigo-600 text-white font-bold px-6 py-2 rounded-lg text-xs">前往配對挑戰 →</button>
+                                 </div>`}
+                        </div>
+                    </div>
+                `;
+                feedback.classList.add('hidden');
+                triggerCelebration(container);
+            }
+        }
+
+        function checkPractice1() {
+            const inputVal = parseInt(document.getElementById('p1-input').value);
+            const feedback = document.getElementById('p1-feedback-message');
+            const currentQ = questions1[q1Index];
+            const currentNum = practiceStep === 1 ? currentQ.num : currentQ.results[practiceStep - 2];
+            const target = currentQ.steps[practiceStep - 1];
+
+            if (isNaN(inputVal)) return;
+
+            feedback.classList.remove('hidden');
+            if (inputVal === target) {
+                const nextResult = currentQ.results[practiceStep - 1];
+                feedback.innerText = nextResult === 1 ? `✅ 太棒了！最後除以 ${inputVal} 得到 1，分解成功！` : `✅ 正確！除以 ${inputVal} 得到 ${nextResult}。`;
+                feedback.className = "p-4 rounded-lg font-bold text-center text-sm bg-green-100 text-green-800 transition-all";
+                practiceStep++;
+                setTimeout(renderPractice1, 800);
+            } else if (currentNum % inputVal === 0) {
+                feedback.innerText = `💡 雖然 ${inputVal} 是因數，但養成習慣先從「最小」的質數除除看喔！`;
+                feedback.className = "p-4 rounded-lg font-bold text-center text-sm bg-amber-50 text-amber-800 transition-all";
+            } else {
+                feedback.innerText = `❌ ${inputVal} 無法整除 ${currentNum}，再仔細算看看！`;
+                feedback.className = "p-4 rounded-lg font-bold text-center text-sm bg-red-100 text-red-800 transition-all";
+            }
+        }
+
+        function nextQ1() {
+            q1Index++;
+            practiceStep = 1;
+            renderPractice1();
+            if (q1Index === questions1.length - 1) {
+                completedModules.practice1 = true;
+                updateOverallProgress();
+            }
+        }
+
+        // --- 練習 2：配對挑戰邏輯 ---
+        const matchingPairs = [
+            { num: 36, formula: '2² × 3²', label: 'A' },
+            { num: 45, formula: '3² × 5', label: 'B' },
+            { num: 50, formula: '2 × 5²', label: 'C' },
+            { num: 84, formula: '2² × 3 × 7', label: 'D' }
+        ];
+
+        let matchedCorrectCount = 0;
+
+        function shuffleMatching() {
+            const grid = document.getElementById('p2-matching-grid');
+            const shuffled = [...matchingPairs].sort(() => Math.random() - 0.5);
+            matchedCorrectCount = 0;
+
+            grid.innerHTML = shuffled.map(pair => `
+                <div class="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100 hover:bg-slate-100 transition shadow-sm">
+                    <div class="text-2xl font-black text-slate-700 w-16 text-center">${pair.num}</div>
+                    <div class="text-slate-300">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+                    </div>
+                    <div class="flex gap-2">
+                        ${['A', 'B', 'C', 'D'].map(opt => `
+                            <button id="match-btn-${pair.num}-${opt}" onclick="handleMatchSelection(${pair.num}, '${opt}', '${pair.label}')" class="w-10 h-10 rounded-full border-2 font-bold transition-all flex items-center justify-center bg-white border-slate-200 text-slate-400 hover:border-indigo-400">
+                                ${opt}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function handleMatchSelection(num, selectedOpt, correctLabel) {
+            // 重置該列所有按鈕的樣式
+            ['A', 'B', 'C', 'D'].forEach(o => {
+                const btn = document.getElementById(`match-btn-${num}-${o}`);
+                btn.className = "w-10 h-10 rounded-full border-2 font-bold transition-all flex items-center justify-center bg-white border-slate-200 text-slate-400 hover:border-indigo-400";
+            });
+
+            const targetBtn = document.getElementById(`match-btn-${num}-${selectedOpt}`);
+            if (selectedOpt === correctLabel) {
+                targetBtn.className = "w-10 h-10 rounded-full border-2 font-bold transition-all flex items-center justify-center bg-green-500 border-green-600 text-white scale-110 shadow-md";
+                triggerCelebration(targetBtn);
+                matchedCorrectCount++;
+
+                if (matchedCorrectCount >= 4) {
+                    completedModules.practice2 = true;
+                    updateOverallProgress();
+                }
+            } else {
+                targetBtn.className = "w-10 h-10 rounded-full border-2 font-bold transition-all flex items-center justify-center bg-red-500 border-red-600 text-white";
+            }
+        }
+
+        // --- 實戰大挑戰檢查邏輯 ---
+        function checkUltimateChallenge() {
+            const a = document.getElementById('challenge-input-a').value;
+            const b = document.getElementById('challenge-input-b').value;
+            const c = document.getElementById('challenge-input-c').value;
+            const feedback = document.getElementById('challenge-feedback-box');
+
+            feedback.classList.remove('hidden');
+
+            if (parseInt(a) === 2 && parseInt(b) === 2 && parseInt(c) === 1) {
+                feedback.innerHTML = `✅ 太驚人了！252 = 2² × 3² × 7¹，答案完全正確！你已徹底征服了標準分解式！`;
+                feedback.className = "mt-6 p-4 rounded-xl text-sm font-bold bg-green-100 text-green-800 border border-green-200 animate-fadeIn text-center shadow-inner";
+                triggerCelebration(feedback);
+                completedModules.challenge = true;
+                updateOverallProgress();
+            } else {
+                feedback.innerHTML = `❌ 答案不完全正確喔。試著利用短除法或樹狀圖重新計算 252。 (提示：252 = 4 × 63)`;
+                feedback.className = "mt-6 p-4 rounded-xl text-sm font-bold bg-red-100 text-red-800 border border-red-200 animate-fadeIn text-center shadow-inner";
+            }
+        }
+
+        // --- 答對時的 CSS 彩色煙火彩蛋 ---
+        function triggerCelebration(anchorElement) {
+            const overlay = document.getElementById('effect-overlay');
+            const rect = anchorElement.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2 + window.scrollX;
+            const centerY = rect.top + rect.height / 2 + window.scrollY;
+
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 40 + Math.random() * 80;
+                
+                particle.style.setProperty('--tx', `${Math.cos(angle) * distance}px`);
+                particle.style.setProperty('--ty', `${Math.sin(angle) * distance}px`);
+                
+                const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                
+                particle.style.width = '8px';
+                particle.style.height = '8px';
+                particle.style.borderRadius = '50%';
+                particle.style.backgroundColor = color;
+                
+                particle.style.left = `${centerX}px`;
+                particle.style.top = `${centerY}px`;
+
+                overlay.appendChild(particle);
+                setTimeout(() => {
+                    particle.remove();
+                }, 800);
+            }
+        }
+
+        // --- 初始化載入 ---
+        window.onload = () => {
+            renderPractice1();
+            shuffleMatching();
+        };
+    </script>
+</body>
+</html>
